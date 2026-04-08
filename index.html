@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLIF Music</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    color: white;
+    background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('background.jpg') no-repeat center/cover fixed;
+}
+
+header {
+    background: rgba(15, 23, 42, 0.9);
+    padding: 15px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.profile {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #38bdf8;
+}
+
+.search-box {
+    text-align: center;
+    padding: 30px 15px;
+}
+
+input {
+    width: 90%;
+    max-width: 500px;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+}
+
+button {
+    padding: 10px 15px;
+    margin: 8px;
+    border: none;
+    border-radius: 10px;
+    background: #38bdf8;
+    cursor: pointer;
+    color: black;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #0ea5e9;
+}
+
+.results {
+    padding: 20px;
+    max-width: 800px;
+    margin: auto;
+}
+
+.song {
+    background: rgba(30, 41, 59, 0.9);
+    margin-top: 15px;
+    padding: 15px;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+
+.song:hover {
+    transform: scale(1.02);
+}
+
+audio {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.upload {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.floating-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+}
+
+footer {
+    text-align: center;
+    padding: 15px;
+    font-size: 14px;
+    opacity: 0.7;
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">CLIF MUSIC 🎵</div>
+<img src="profile.png" class="profile" alt="profile">
+</header>
+
+<!-- Background Music -->
+<audio id="bgMusic" src="background.mp3" loop></audio>
+<button class="floating-btn" onclick="toggleMusic()">🔊</button>
+
+<div class="search-box">
+<input type="text" id="searchInput" placeholder="Search songs or artists...">
+<button onclick="searchMusic()">Search</button>
+</div>
+
+<div class="upload">
+<h3>Upload MP3</h3>
+<input type="file" id="uploadFile" accept="audio/mp3">
+<button onclick="uploadMP3()">Upload</button>
+</div>
+
+<div class="results" id="results"></div>
+
+<footer>
+© 2026 CLIF Music • Built by Demon Beatz
+</footer>
+
+<script>
+const API_URL = "https://itunes.apple.com/search?media=music&limit=10&term=";
+
+async function searchMusic() {
+    const query = document.getElementById('searchInput').value.trim();
+    const resultsDiv = document.getElementById('results');
+
+    if (!query) {
+        resultsDiv.innerHTML = "Enter a search term";
+        return;
+    }
+
+    resultsDiv.innerHTML = "Searching...";
+
+    try {
+        const res = await fetch(API_URL + encodeURIComponent(query));
+        const data = await res.json();
+
+        resultsDiv.innerHTML = "";
+
+        if (!data.results.length) {
+            resultsDiv.innerHTML = "No results found";
+            return;
+        }
+
+        data.results.forEach(song => {
+            const div = document.createElement('div');
+            div.className = 'song';
+
+            div.innerHTML = `
+                <strong>${song.trackName || 'Unknown'}</strong><br>
+                <small>${song.artistName || 'Unknown Artist'}</small>
+                <audio controls src="${song.previewUrl}"></audio>
+                <br>
+                <a href="${song.previewUrl}" download>
+                    <button>Download</button>
+                </a>
+            `;
+
+            resultsDiv.appendChild(div);
+        });
+
+    } catch (error) {
+        resultsDiv.innerHTML = "Error loading music";
+    }
+}
+
+function uploadMP3() {
+    const fileInput = document.getElementById('uploadFile');
+    const file = fileInput.files[0];
+
+    if (!file) return alert("Select an MP3 file first");
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        const div = document.createElement('div');
+        div.className = 'song';
+
+        div.innerHTML = `
+            <strong>${file.name}</strong>
+            <audio controls src="${e.target.result}"></audio>
+            <br>
+            <a href="${e.target.result}" download="${file.name}">
+                <button>Download</button>
+            </a>
+        `;
+
+        document.getElementById('results').prepend(div);
+    };
+
+    reader.readAsDataURL(file);
+}
+
+function toggleMusic() {
+    const music = document.getElementById('bgMusic');
+    if (music.paused) {
+        music.play();
+    } else {
+        music.pause();
+    }
+}
+
+// Auto play fix (user interaction required)
+document.body.addEventListener('click', () => {
+    const music = document.getElementById('bgMusic');
+    if (music.paused) music.play();
+}, { once: true });
+</script>
+
+</body>
+</html>
